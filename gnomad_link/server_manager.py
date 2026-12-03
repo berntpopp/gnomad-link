@@ -73,12 +73,6 @@ class UnifiedServerManager:
             openapi_url=None,
         )
         app.add_middleware(CorrelationIdMiddleware)
-        app.add_middleware(
-            HostOriginGuardMiddleware,
-            allowed_hosts=config.allowed_hosts,
-            allowed_origins=config.allowed_origins,
-            mode="strict",
-        )
         cors_origins = settings.cors_origins_list
         app.add_middleware(
             CORSMiddleware,
@@ -90,6 +84,15 @@ class UnifiedServerManager:
             allow_credentials=cors_origins != ["*"],
             allow_methods=["*"],
             allow_headers=["*"],
+        )
+        # Added AFTER CORSMiddleware (Starlette middleware wraps LIFO) so the
+        # Host/Origin guard is outermost and rejects disallowed origins on
+        # preflight OPTIONS before CORSMiddleware can emit ACAO headers.
+        app.add_middleware(
+            HostOriginGuardMiddleware,
+            allowed_hosts=config.allowed_hosts,
+            allowed_origins=config.allowed_origins,
+            mode="strict",
         )
 
         @app.get("/health")

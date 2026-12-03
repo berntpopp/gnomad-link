@@ -47,11 +47,9 @@ def test_dockerfile_serves_unified_http_mcp_by_default() -> None:
     assert "MCP_PATH=/mcp" in DOCKERFILE
 
 
-def test_dockerfile_has_no_image_level_healthcheck() -> None:
-    for line in DOCKERFILE.splitlines():
-        stripped = line.strip()
-        if stripped and not stripped.startswith("#"):
-            assert not stripped.upper().startswith("HEALTHCHECK")
+def test_dockerfile_has_python_stdlib_healthcheck() -> None:
+    assert "HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3" in DOCKERFILE
+    assert "urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)" in DOCKERFILE
 
 
 def test_dockerfile_pins_uv_and_has_no_floating_pip_upgrade() -> None:

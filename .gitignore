@@ -184,6 +184,7 @@ cython_debug/
 .claude/*
 !.claude/skills/
 !CLAUDE.md
+.claire/
 
 # MCP Server specific
 mcp-debug.log

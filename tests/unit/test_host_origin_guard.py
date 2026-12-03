@@ -73,6 +73,34 @@ def test_untrusted_origin_is_rejected_on_every_route(client: TestClient, path: s
     assert response.status_code == 403
 
 
+def test_foreign_origin_rejected_without_acao_on_options_and_post_mcp(client: TestClient) -> None:
+    """HostOriginGuardMiddleware must be outermost (outside CORSMiddleware) so
+    both preflight OPTIONS /mcp and POST /mcp with a foreign Origin return 403
+    with no Access-Control-Allow-Origin header."""
+    options_resp = client.options(
+        "/mcp",
+        headers={
+            "Host": "gnomad-link.genefoundry.org",
+            "Origin": "https://origin-probe.invalid",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert options_resp.status_code == 403
+    assert "access-control-allow-origin" not in options_resp.headers
+
+    post_resp = client.post(
+        "/mcp",
+        headers={
+            "Host": "gnomad-link.genefoundry.org",
+            "Origin": "https://origin-probe.invalid",
+            "Content-Type": "application/json",
+        },
+        json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}},
+    )
+    assert post_resp.status_code == 403
+    assert "access-control-allow-origin" not in post_resp.headers
+
+
 @pytest.mark.parametrize("wildcard", ["*", "*.example.org", "host?.example.org", "host[0]"])
 def test_wildcard_host_is_rejected(wildcard: str) -> None:
     with pytest.raises(ValueError, match="wildcard"):

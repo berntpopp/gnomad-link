@@ -4,6 +4,20 @@ All notable changes to gnomad-link are documented here.
 
 ## [Unreleased]
 
+## [10.0.4] - 2026-12-03
+
+### Fixed
+
+- Register `HostOriginGuardMiddleware` outside `CORSMiddleware` (outermost in Starlette's LIFO stack) so foreign `Origin` preflight `OPTIONS /mcp` and `POST /mcp` requests return 403 without `Access-Control-Allow-Origin`.
+- Declare `MCP_ALLOWED_HOSTS` and `MCP_ALLOWED_ORIGINS` in `docker/docker-compose.npm.yml` and remove `user: root` from `docker/docker-compose.dev.yml`.
+
+### Changed
+
+- Refresh the pinned `python:3.14-slim` base image digest and add a Python stdlib `HEALTHCHECK` in `docker/Dockerfile`.
+- Remove unused runtime dependencies (`orjson`, `gunicorn`, `prometheus-client`) from `pyproject.toml` and `uv.lock`, and ignore `.claire/` worktree files.
+- Re-vendor fleet conformance gates (`behaviour.py` validates `untrusted_text` UTC-Z `retrieved_at`; `conformance.py` checks foreign `Origin` rejection on POST/OPTIONS).
+- Remove legacy `docker.yml` and `release.yml` workflows, add `make lint-all`, split CI into static checks + single coverage test run, pin/cache `uv` in `conformance.yml`, and set timeouts in `security.yml`.
+
 ## [10.0.3] - 2026-11-26
 
 ### Fixed
