@@ -4,6 +4,12 @@ All notable changes to gnomad-link are documented here.
 
 ## [Unreleased]
 
+## [10.0.5] - 2026-12-03
+
+### Fixed
+
+- Route logging `StreamHandler` output to `sys.stderr` instead of `sys.stdout` to prevent corrupting stdio JSON-RPC MCP streams.
+
 ## [10.0.4] - 2026-12-03
 
 ### Fixed
