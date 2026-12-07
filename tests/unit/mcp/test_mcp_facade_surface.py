@@ -415,7 +415,8 @@ async def test_workflow_prompt_args_advertise_tool_patterns(fake_service_factory
 
 @pytest.mark.asyncio
 async def test_workflow_prompt_args_are_pattern_validated(fake_service_factory) -> None:
-    from fastmcp.exceptions import PromptError
+    # fastmcp >= 4.2.6 rejects bad prompt arguments with ValidationError, not PromptError.
+    from fastmcp.exceptions import ValidationError
 
     from gnomad_link.mcp.facade import create_gnomad_mcp
 
@@ -426,7 +427,7 @@ async def test_workflow_prompt_args_are_pattern_validated(fake_service_factory) 
     await mcp.render_prompt("clinical_variant_workflow", {"variant_id": "MT-7497-G-A"})
     await mcp.render_prompt("region_scan_workflow", {"region": "MT-1-200"})
 
-    with pytest.raises(PromptError):
+    with pytest.raises(ValidationError):
         await mcp.render_prompt("variant_frequency_workflow", {"variant_id": "not-a-variant"})
 
 
