@@ -36,6 +36,14 @@ _ABSENT_EXCEPTIONS = (DataNotFoundError, VariantNotFoundError)
 _UPSTREAM_EXCEPTIONS = (GnomadApiError, TimeoutError)
 
 
+def _unavailable_note(dataset: str) -> str:
+    """Tell a failed lookup apart from a real absence: both carry present=false."""
+    return (
+        f"{dataset} could not be queried (upstream error): present=false here means "
+        "unknown, not absent. Retry to compare it."
+    )
+
+
 async def _resolve_r2_1_id(
     service: FrequencyService, variant_id: str, *, auto_liftover: bool
 ) -> tuple[str | None, str]:
@@ -129,9 +137,16 @@ def register_comparison_tools(
                 lookup_id = variant_id
                 lifted_id: str | None = None
                 if dataset in _GRCH37_DATASETS:
-                    lifted_id, note = await _resolve_r2_1_id(
-                        service, variant_id, auto_liftover=auto_liftover
-                    )
+                    try:
+                        lifted_id, note = await _resolve_r2_1_id(
+                            service, variant_id, auto_liftover=auto_liftover
+                        )
+                    except _UPSTREAM_EXCEPTIONS:
+                        attempted += 1
+                        upstream_failures += 1
+                        build_notes.append(_unavailable_note(dataset))
+                        per_dataset[dataset] = {"present": False}
+                        continue
                     build_notes.append(note)
                     if lifted_id is None:
                         per_dataset[dataset] = {"present": False}
@@ -146,6 +161,7 @@ def register_comparison_tools(
                     continue
                 except _UPSTREAM_EXCEPTIONS:
                     upstream_failures += 1
+                    build_notes.append(_unavailable_note(dataset))
                     per_dataset[dataset] = {"present": False}
                     continue
 

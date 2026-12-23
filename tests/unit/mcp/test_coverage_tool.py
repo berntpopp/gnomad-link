@@ -110,6 +110,10 @@ async def test_get_coverage_region_scope_caps_span_at_100kb() -> None:
     assert payload["result"]["scope"] == "region"
     # Span was clamped before the service call.
     assert service.calls[0]["stop"] - service.calls[0]["start"] == 100_000
+    # The clamp is reported, like get_region does; it is never silent.
+    truncated = payload["result"]["truncated"]
+    assert truncated["kind"] == "region_span"
+    assert truncated["dropped"] == {"base_pairs": 400_000}
 
 
 @pytest.mark.asyncio

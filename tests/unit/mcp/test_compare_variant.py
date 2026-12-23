@@ -357,3 +357,32 @@ async def test_compare_r2_1_uses_grch37_source_not_input_coordinate() -> None:
     assert ("6-26093141-G-A", "gnomad_r2_1") in stub.freq_calls
     assert ("6-26092913-G-A", "gnomad_r2_1") not in stub.freq_calls
     assert any("6-26093141-G-A" in note for note in payload["result"]["build_notes"])
+
+
+@pytest.mark.asyncio
+async def test_upstream_failure_of_one_dataset_is_noted_as_unknown_not_absent() -> None:
+    from gnomad_link.mcp.facade import create_gnomad_mcp
+
+    vid = "1-55039974-G-T"
+
+    class _LiftoverDown(_StubService):
+        async def liftover_variant(
+            self, source_variant_id: str, reference_genome: str
+        ) -> list[dict[str, Any]]:
+            raise GnomadApiError("upstream 503")
+
+    stub = _LiftoverDown(
+        freq_by_dataset={
+            "gnomad_r4": _freq(vid, "gnomad_r4"),
+            "gnomad_r3": GnomadApiError("upstream 503"),
+        }
+    )
+    mcp = create_gnomad_mcp(service_factory=lambda: stub)
+
+    result = await mcp.call_tool("compare_variant_across_datasets", {"variant_id": vid})
+    body = _structured(result)["result"]
+
+    assert body["datasets"]["gnomad_r4"]["present"] is True
+    for dataset in ("gnomad_r3", "gnomad_r2_1"):
+        notes = [n for n in body["build_notes"] if n.startswith(dataset)]
+        assert "not absent" in notes[0]

@@ -102,7 +102,8 @@ async def _clinvar_release_date(service_factory: Callable[[], FrequencyService])
         # A missing ClinVar date is not a blocker; do not cache the failure.
         return None
     date = (meta.get("meta") or {}).get("clinvar_release_date") if isinstance(meta, dict) else None
-    set_cached_clinvar_release_date(date)
+    if date:
+        set_cached_clinvar_release_date(date)
     return date
 
 

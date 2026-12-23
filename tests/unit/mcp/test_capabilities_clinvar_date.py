@@ -92,3 +92,12 @@ async def test_tool_envelope_meta_pins_clinvar_date_after_capabilities_call() ->
     result = await run_mcp_tool("get_variant_frequencies", ok)
 
     assert result["_meta"]["clinvar_release_date"] == "2026-05-03"
+
+
+@pytest.mark.asyncio
+async def test_a_meta_answer_without_a_date_is_not_pinned_for_the_process() -> None:
+    stub = _MetaStub({"meta": {}})
+    assert await metadata_mod._clinvar_release_date(lambda: stub) is None
+
+    stub._meta = {"meta": {"clinvar_release_date": "2026-05-03"}}
+    assert await metadata_mod._clinvar_release_date(lambda: stub) == "2026-05-03"

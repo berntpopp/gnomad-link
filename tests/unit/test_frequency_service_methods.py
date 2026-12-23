@@ -17,9 +17,11 @@ Signature alignments vs plan:
 
 from __future__ import annotations
 
+import contextlib
 from unittest.mock import AsyncMock
 
 import pytest
+from pydantic import ValidationError
 
 from gnomad_link.services.frequency_service import FrequencyService
 
@@ -152,3 +154,17 @@ async def test_empty_and_not_found_answers_are_kept_only_briefly(monkeypatch) ->
     with pytest.raises(VariantNotFoundError):
         await service.get_variant_frequencies("1-1-A-T")
     assert (client.search_genes.await_count, client.get_variant.await_count) == (2, 2)
+
+
+@pytest.mark.asyncio
+async def test_cache_stats_count_real_hits_and_misses(service_with_stub_client) -> None:
+    """A successful upstream fetch is a miss; only a replayed entry is a hit."""
+    service, client = service_with_stub_client
+    client.get_gene.return_value = {"gene": {"gene_id": "ENSG1", "symbol": "ABC"}}
+    for _ in range(3):
+        with contextlib.suppress(ValidationError):
+            await service.get_gene(gene_id="ENSG1")
+
+    stats = service.get_cache_stats()
+
+    assert (stats["hits"], stats["misses"], stats["total"]) == (2, 1, 3)

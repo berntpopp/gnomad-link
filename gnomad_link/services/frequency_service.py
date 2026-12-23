@@ -86,10 +86,6 @@ class FrequencyService:
         self._search_variants_cached = FetchTimeCache(self._search_variants_impl, cache_size, ttl)
         self._absent = AbsentCache(cache_size)
 
-        # Track cache statistics
-        self._cache_hits = 0
-        self._cache_misses = 0
-
     async def get_variant_frequencies(
         self, variant_id: str, dataset: str = "gnomad_r4"
     ) -> VariantFrequencyResponse:
@@ -124,9 +120,7 @@ class FrequencyService:
 
         try:
             data = await self._absent.call(self._get_variant_cached, variant_id, dataset)
-            self._cache_hits += 1
         except Exception as e:
-            self._cache_misses += 1
             if isinstance(e, (GnomadApiError, DataNotFoundError)):
                 raise
             # Re-fetch on cache error
@@ -271,9 +265,7 @@ class FrequencyService:
             data = await self._get_gene_cached(
                 cache_key, gene_id, gene_symbol, reference_genome, dataset
             )
-            self._cache_hits += 1
         except Exception as e:
-            self._cache_misses += 1
             if isinstance(e, (GnomadApiError, DataNotFoundError)):
                 raise
             data = await self._get_gene_impl(
@@ -408,17 +400,21 @@ class FrequencyService:
                 - maxsize: Maximum cache capacity
                 - hits/misses: Per-cache statistics
         """
-        total = self._cache_hits + self._cache_misses
-        hit_rate = self._cache_hits / total if total > 0 else 0.0
+        variant = self._get_variant_cached.cache_info()
+        gene = self._get_gene_cached.cache_info()
+        hits = variant.hits + gene.hits
+        misses = variant.misses + gene.misses
+        total = hits + misses
+        hit_rate = hits / total if total > 0 else 0.0
 
         return {
-            "hits": self._cache_hits,
-            "misses": self._cache_misses,
+            "hits": hits,
+            "misses": misses,
             "total": total,
             "hit_rate": round(hit_rate, 3),
             "cache_info": {
-                "variant": self._get_variant_cached.cache_info()._asdict(),
-                "gene": self._get_gene_cached.cache_info()._asdict(),
+                "variant": variant._asdict(),
+                "gene": gene._asdict(),
             },
         }
 
@@ -436,8 +432,6 @@ class FrequencyService:
         self._search_genes_cached.cache_clear()
         self._search_variants_cached.cache_clear()
         self._absent.clear()
-        self._cache_hits = 0
-        self._cache_misses = 0
 
     async def close(self) -> None:
         """Close the service and release resources.
