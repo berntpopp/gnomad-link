@@ -160,7 +160,7 @@ def register_gene_summary_tools(
             deduped: list[dict[str, Any]] = []
             seen: set[str] = set()
             for cmd in [*existing_next, *next_commands]:
-                tool_name = cmd.get("tool")
+                tool_name = str(cmd.get("tool"))
                 if tool_name in seen:
                     continue
                 seen.add(tool_name)
