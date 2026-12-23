@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from gnomad_link.mcp.af import preferred_overall_af
+from gnomad_link.mcp.af import combined_ac_af, preferred_overall_af
 from gnomad_link.mcp.errors import ToolInputError
 from gnomad_link.mcp.heteroplasmy import (
     shape_mitochondrial_variant,
@@ -186,8 +186,8 @@ def shape_gene_variants(
 ) -> dict[str, Any]:
     """Filter and cap a gene-variants list. Always returns a `truncated` block when the cap fires.
 
-    Each kept row's exome/genome population breakdown is trimmed through the same
-    projector as the single-variant tools (drop subcohort, sex-split, and zero-AC
+    Each kept row's exome/genome populations go through the same projector as
+    the single-variant tools (drop subcohort, sex-split, and zero-AC
     rows by default; ``include_populations=False`` drops the arrays entirely for
     list scans). The projection is reported once via a payload-level
     ``population_projection`` note rather than per-row ``truncated`` blocks.
@@ -210,10 +210,11 @@ def shape_gene_variants(
         ):
             dropped["by_consequence"] += 1
             continue
-        if max_af is not None and (v.get("af") or 0.0) > max_af:
+        ac, af = combined_ac_af(v)
+        if max_af is not None and af > max_af:
             dropped["by_max_af"] += 1
             continue
-        if min_ac is not None and (v.get("ac") or 0) < min_ac:
+        if min_ac is not None and ac < min_ac:
             dropped["by_min_ac"] += 1
             continue
         total_count += 1

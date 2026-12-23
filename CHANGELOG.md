@@ -4,6 +4,25 @@ All notable changes to gnomad-link are documented here.
 
 ## [Unreleased]
 
+## [10.0.6] - 2026-12-23
+
+### Fixed
+
+- `get_gene_variants`: `max_af` and `min_ac` now read the variant's combined exome and genome counts.
+  gnomAD gene rows have no top-level `ac`/`af`, so `max_af` filtered nothing and any `min_ac`
+  above 0 dropped every variant.
+- `get_coverage`: a region above 100 kb was silently cut; the clamp is now reported in a
+  `truncated` block, as `get_region` does.
+- `compare_variant_across_datasets`: a dataset that failed upstream was indistinguishable from one
+  that lacks the variant; `build_notes` now says it is unknown. A failed liftover no longer fails
+  the whole comparison.
+- Cache statistics counted every successful fetch as a hit; they now come from the caches.
+- A gnomAD meta answer without a ClinVar release date is no longer cached as null for the process lifetime.
+
+### Changed
+
+- Refresh all locked dependencies and bump `github/codeql-action` to v4.39.6.
+
 ## [10.0.5] - 2026-12-03
 
 ### Fixed

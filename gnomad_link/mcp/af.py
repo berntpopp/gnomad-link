@@ -39,3 +39,17 @@ def preferred_overall_af(exome: Any, genome: Any) -> tuple[float | None, str | N
             best_af = af
             best_source = source_name
     return best_af, best_source
+
+
+def combined_ac_af(row: dict[str, Any]) -> tuple[int, float]:
+    """A gene-variant row's AC and AF over its exome and genome data together.
+
+    gnomAD gene rows carry ac/an per source only, so a filter that reads a
+    top-level ``ac``/``af`` never sees a value.
+    """
+    sources = [s for s in (row.get("exome"), row.get("genome")) if isinstance(s, dict)]
+    if not sources:
+        return row.get("ac") or 0, row.get("af") or 0.0
+    ac = sum(s.get("ac") or 0 for s in sources)
+    an = sum(s.get("an") or 0 for s in sources)
+    return ac, ac / an if an else 0.0

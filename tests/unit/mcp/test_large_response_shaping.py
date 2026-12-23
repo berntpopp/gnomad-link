@@ -77,3 +77,34 @@ def test_truncated_block_includes_to_restore_for_max_af() -> None:
     assert trunc is not None
     assert "to_restore" in trunc
     assert "max_af" in trunc["to_restore"]
+
+
+def _upstream_row(variant_id: str, exome: tuple[int, int], genome: tuple[int, int] | None) -> dict:
+    """A gene.variants row as gnomAD sends it: ac/an/af per source, none at the top level."""
+
+    def source(pair: tuple[int, int] | None) -> dict | None:
+        return pair and {"ac": pair[0], "an": pair[1], "af": pair[0] / pair[1], "populations": []}
+
+    return {
+        "variant_id": variant_id,
+        "consequence": "missense_variant",
+        "exome": source(exome),
+        "genome": source(genome),
+    }
+
+
+def test_gene_variants_af_and_ac_filters_read_the_per_source_counts() -> None:
+    rows = [
+        _upstream_row("1-1-A-G", (1, 1000), None),
+        _upstream_row("1-2-A-G", (400, 1000), (600, 1000)),
+        _upstream_row("1-3-A-G", (3, 1000), (4, 1000)),
+    ]
+
+    def ids(**filters: float | int | None) -> list[str]:
+        out = shape_gene_variants(
+            rows, limit=10, consequence=None, **{"max_af": None, "min_ac": None, **filters}
+        )
+        return [v["variant_id"] for v in out["variants"]]
+
+    assert ids(max_af=0.01) == ["1-1-A-G", "1-3-A-G"]
+    assert ids(min_ac=5) == ["1-2-A-G", "1-3-A-G"]

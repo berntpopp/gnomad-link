@@ -123,6 +123,7 @@ def register_coverage_tools(
             if gene_symbol:
                 reject_foreign(target, "gene", field="target", tool="get_coverage")
             service = service_factory()
+            span_truncated: dict[str, Any] | None = None
 
             if region is not None:
                 chrom, start_s, stop_s = region.removeprefix("chr").split("-")
@@ -136,7 +137,17 @@ def register_coverage_tools(
                         inferred_build=inferred,
                         dataset=dataset,
                     )
-                adj_start, adj_stop, _capped = cap_region_span(chrom, start, stop)
+                adj_start, adj_stop, capped = cap_region_span(chrom, start, stop)
+                if capped:
+                    span_truncated = {
+                        "kind": "region_span",
+                        "requested_bp": stop - start,
+                        "served_bp": adj_stop - adj_start,
+                        "dropped": {"base_pairs": (stop - start) - (adj_stop - adj_start)},
+                        "to_disable": "request smaller windows; max 100kb per call",
+                        "to_restore": "split the window into <=100kb sub-windows and call "
+                        "get_coverage per chunk",
+                    }
                 raw = await service.get_coverage(
                     scope="region",
                     dataset=dataset,
@@ -186,6 +197,8 @@ def register_coverage_tools(
                 response_mode=response_mode,
                 max_bins=max_bins,
             )
+            if span_truncated:
+                shaped["truncated"] = span_truncated
             existing_meta: dict[str, Any] = shaped.get("_meta") or {}
             existing_next: list[Any] = existing_meta.get("next_commands", [])
             shaped["_meta"] = {
