@@ -143,7 +143,7 @@ def register_gene_carrier_tools(
                     {
                         "tool": "get_gene_variants",
                         "arguments": {
-                            "gene_id": raw.get("gene", {}).get("gene_id"),
+                            "gene": raw.get("gene", {}).get("gene_id"),
                             "dataset": dataset,
                         },
                     },

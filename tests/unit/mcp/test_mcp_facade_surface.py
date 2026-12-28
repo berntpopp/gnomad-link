@@ -211,6 +211,7 @@ async def test_high_cost_gene_tools_preserve_their_schema_contract(fake_service_
     ]
 
     assert set(variants.parameters["properties"]) == {
+        "gene",
         "gene_id",
         "dataset",
         "limit",
@@ -222,8 +223,8 @@ async def test_high_cost_gene_tools_preserve_their_schema_contract(fake_service_
         "include_sex_split",
         "exclude_zero_populations",
     }
-    assert variants.parameters["required"] == ["gene_id"]
-    assert variants.parameters["properties"]["gene_id"]["examples"] == ["ENSG00000169174"]
+    assert variants.parameters["required"] == ["gene"]
+    assert variants.parameters["properties"]["gene"]["examples"] == ["ENSG00000169174"]
     assert variants.parameters["properties"]["dataset"]["examples"] == ["gnomad_r4"]
     consequence_schema = variants.parameters["properties"]["consequence"]
     assert consequence_schema["anyOf"][0]["enum"] == list(get_args(GeneVariantConsequence))

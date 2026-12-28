@@ -56,7 +56,7 @@ def register_workflow_prompts(mcp: FastMCP) -> None:
             "1. Call search_genes(query='{gene_symbol}') to resolve to an Ensembl gene_id.\n"
             "2. Call get_gene_details(gene='<resolved_id>') for pLI/oe_lof scores, "
             "canonical transcript, and coordinates.\n"
-            "3. Call get_gene_variants(gene_id='<resolved_id>', consequence='frameshift_variant') "
+            "3. Call get_gene_variants(gene='<resolved_id>', consequence='frameshift_variant') "
             "to review loss-of-function variants. Raise limit or relax filters as needed.\n"
             "4. The summary.max_pop_af field in frequencies shows population enrichment; "
             "compare against summary.faf95 (filtering AF) for frequency-based filtering.\n"
@@ -106,6 +106,6 @@ def register_workflow_prompts(mcp: FastMCP) -> None:
             "2. If a truncated block appears, reduce the window or call get_region "
             "in consecutive tiles.\n"
             "3. For per-variant frequency data on a gene in the region, follow with "
-            "get_gene_variants(gene_id='<gene_id from region response>').\n"
+            "get_gene_variants(gene='<gene_id from region response>').\n"
             "Research use only; not for clinical decision support."
         ).replace("{region}", region)

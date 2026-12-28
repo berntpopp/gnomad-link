@@ -133,7 +133,7 @@ def register_gene_summary_tools(
             existing_meta: dict[str, Any] = result.get("_meta") or {}
             existing_next: list[Any] = existing_meta.get("next_commands", [])
             next_commands: list[dict[str, Any]] = [
-                {"tool": "get_gene_variants", "arguments": {"gene_id": resolved_id}},
+                {"tool": "get_gene_variants", "arguments": {"gene": resolved_id}},
             ]
             # Defect #45-5: a get_clinvar_variant_details command MUST carry a real
             # variant_id (its required parameter) — a ready-to-call command must be

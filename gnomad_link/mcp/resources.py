@@ -217,10 +217,11 @@ def get_capabilities_resource() -> dict[str, Any]:
                 "converts to the other build."
             ),
             "gene": (
-                "get_gene_details / get_gene_summary / compute_gene_carrier_frequency take a "
-                "single required `gene` (symbol or ENSG id). get_coverage and "
-                "search_structural_variants take a single required `target` (auto-detecting "
-                "gene / region / variant scope)."
+                "get_gene_details / get_gene_variants / get_gene_summary / "
+                "compute_gene_carrier_frequency take a single required `gene` "
+                "(symbol or ENSG id; get_gene_variants also accepts legacy `gene_id` "
+                "for one release). get_coverage and search_structural_variants take "
+                "a single required `target` (auto-detecting gene / region / variant scope)."
             ),
         },
         "contracts": {

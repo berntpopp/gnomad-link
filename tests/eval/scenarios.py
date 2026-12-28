@@ -267,7 +267,7 @@ SCENARIOS: list[Scenario] = [
         calls=[
             (
                 "get_gene_variants",
-                {"gene_id": "ENSG00000273079", "consequence": "stop_gained"},
+                {"gene": "ENSG00000273079", "consequence": "stop_gained"},
             )
         ],
         expected_tools=("get_gene_variants",),

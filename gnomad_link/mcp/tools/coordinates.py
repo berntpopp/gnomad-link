@@ -218,7 +218,7 @@ def register_coordinate_tools(
                 next_cmds.append(
                     {
                         "tool": "get_gene_variants",
-                        "arguments": {"gene_id": genes[0]["gene_id"], "dataset": dataset},
+                        "arguments": {"gene": genes[0]["gene_id"], "dataset": dataset},
                     }
                 )
             clinvars = payload.get("clinvar_variants") or []
