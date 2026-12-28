@@ -4,6 +4,14 @@ All notable changes to gnomad-link are documented here.
 
 ## [Unreleased]
 
+## [10.0.7] - 2026-12-28
+
+### Changed
+
+- Adopt GeneFoundry Deploy Contract Standard v1: merge the deployed stack into one standalone `docker/docker-compose.npm.yml` (`name: gnomad-link`, `image: ${GF_IMAGE:-${GNOMAD_LINK_IMAGE}}`, external `npm-network` only, no merge directives) and pin `container-release.json` `service.deployed_compose_files` to `["docker/docker-compose.npm.yml"]`.
+- Update `make docker-npm-config` to render `docker/docker-compose.npm.yml` standalone.
+- Unify `get_gene_variants` parameter to `gene` with legacy `gene_id` alias (#157, #184), bump GitHub Actions dependencies (#180), and publish the `10.0.6` fixes.
+
 ## [10.0.6] - 2026-12-23
 
 ### Fixed
