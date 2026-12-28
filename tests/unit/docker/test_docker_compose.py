@@ -88,11 +88,25 @@ def test_production_overlay_has_container_hardening() -> None:
     assert "ports: !reset []" in PROD
 
 
-def test_npm_overlay_uses_external_proxy_network_without_host_ports() -> None:
-    assert "ports: !reset []" in NPM
-    assert "npm-network:" in NPM
-    assert "external: true" in NPM
-    assert "${NPM_NETWORK_NAME:-npm_default}" in NPM
+def test_npm_overlay_is_standalone_with_external_proxy_network_only() -> None:
+    compose = yaml.safe_load(NPM)
+    assert compose["name"] == "gnomad-link"
+    assert "!reset" not in NPM and "!override" not in NPM
+    svc = compose["services"]["gnomad-link"]
+    assert svc["image"] == "${GF_IMAGE:-${GNOMAD_LINK_IMAGE}}"
+    assert "build" not in svc
+    assert "ports" not in svc
+    assert svc["expose"] == ["8000"]
+    assert svc["read_only"] is True
+    assert svc["cap_drop"] == ["ALL"]
+    assert svc["security_opt"] == ["no-new-privileges:true"]
+    assert svc["restart"] == "unless-stopped"
+    assert svc["networks"] == ["npm-network"]
+    assert list(compose["networks"]) == ["npm-network"]
+    assert compose["networks"]["npm-network"]["external"] is True
+    assert compose["networks"]["npm-network"]["name"] == "${NPM_NETWORK_NAME:-npm_default}"
+    release_config = json.loads(Path("container-release.json").read_text(encoding="utf-8"))
+    assert release_config["service"]["deployed_compose_files"] == ["docker/docker-compose.npm.yml"]
 
 
 def test_docker_env_template_matches_compose_contract() -> None:
