@@ -84,6 +84,7 @@ def _assert_converter(payload: dict[str, Any], field: str, command: dict[str, An
     [
         ("search_genes", "query"),
         ("get_gene_details", "gene"),
+        ("get_gene_variants", "gene"),
         ("get_gene_variants", "gene_id"),
         ("get_gene_summary", "gene"),
         ("compute_gene_carrier_frequency", "gene"),

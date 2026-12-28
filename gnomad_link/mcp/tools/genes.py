@@ -7,6 +7,7 @@ from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
 from fastmcp import FastMCP
+from fastmcp.tools import Tool
 from pydantic import Field
 
 from gnomad_link.mcp.annotations import READ_ONLY_OPEN_WORLD
@@ -123,7 +124,7 @@ def register_gene_tools(mcp: FastMCP, *, service_factory: Callable[[], Frequency
                 existing_next: list[Any] = existing_meta.get("next_commands", [])
                 variants_cmd: dict[str, Any] = {
                     "tool": "get_gene_variants",
-                    "arguments": {"gene_id": resolved_id},
+                    "arguments": {"gene": resolved_id},
                 }
                 next_cmds = [*existing_next, variants_cmd]
                 if result.get("symbol"):
@@ -144,21 +145,14 @@ def register_gene_tools(mcp: FastMCP, *, service_factory: Callable[[], Frequency
             ),
         )
 
-    @mcp.tool(
-        name="get_gene_variants",
-        title="Get Gene Variants",
-        annotations=READ_ONLY_OPEN_WORLD,
-        tags={"gene"},
-        output_schema=None,
-    )
     async def get_gene_variants(
-        gene_id: Annotated[
-            str,
+        gene: Annotated[
+            str | None,
             Field(
-                description="Ensembl gene ID or gene symbol.",
+                description="Gene symbol (e.g. PCSK9) or Ensembl gene ID (ENSG...).",
                 examples=["ENSG00000169174"],
             ),
-        ],
+        ] = None,
         dataset: Annotated[
             Literal["gnomad_r2_1", "gnomad_r3", "gnomad_r4"],
             Field(
@@ -206,31 +200,46 @@ def register_gene_tools(mcp: FastMCP, *, service_factory: Callable[[], Frequency
             bool,
             Field(description="Drop populations with allele_count == 0 from each variant."),
         ] = True,
+        gene_id: Annotated[
+            str | None,
+            Field(
+                description="Deprecated alias for `gene` (one release); pass `gene` instead.",
+            ),
+        ] = None,
     ) -> dict[str, Any]:
         """Use this when a caller wants per-variant rows for a gene (ENSG/symbol); returns each variant's id, consequence, HGVS, and AC/AN/AF. Caps large results at 500; consequence/AF/AC filters and include_populations control payload size. Reports cap use in `truncated` and describes retained population fields in `population_projection`. Returns ~5-45kB at the default limit=100."""
 
-        ensg, symbol = split_gene(gene_id)
+        # shortcut: legacy gene_id alias kept for one release; drop gene_id + schema override next minor
+        raw_gene = gene if gene is not None else gene_id
+        param_name = "gene" if gene is not None else "gene_id"
+        ensg, symbol = split_gene(raw_gene) if raw_gene else (None, None)
 
         async def call() -> dict[str, Any]:
-            reject_foreign(gene_id, "gene", field="gene_id", tool="get_gene_variants")
+            if gene is not None and gene_id is not None:
+                raise ToolInputError("Pass either `gene` or the legacy alias `gene_id`, not both.")
+            if raw_gene is None:
+                raise ToolInputError(
+                    "Missing required parameter `gene` (gene symbol or Ensembl gene id)."
+                )
+            reject_foreign(raw_gene, "gene", field=param_name, tool="get_gene_variants")
             if not re.fullmatch(
-                GENE_ID_PATTERN if ensg else GENE_SYMBOL_PATTERN, gene_id, re.ASCII
+                GENE_ID_PATTERN if ensg else GENE_SYMBOL_PATTERN, raw_gene, re.ASCII
             ):
                 raise ToolInputError(
-                    "gene_id must be an Ensembl gene id (ENSG + 11 digits) or a gene symbol."
+                    f"{param_name} must be an Ensembl gene id (ENSG + 11 digits) or a gene symbol."
                 )
             service = service_factory()
             resolved_from: dict[str, str] | None = None
             # One upstream request for either form: gnomAD looks the gene up by id or symbol.
-            gene = await service.get_gene_with_variants(gene_id, dataset)
-            raw = list(gene.get("variants") or [])
-            if symbol and gene.get("gene_id"):
+            gene_data = await service.get_gene_with_variants(raw_gene, dataset)
+            raw = list(gene_data.get("variants") or [])
+            if symbol and gene_data.get("gene_id"):
                 resolved_from = {
                     "input": symbol,
                     "form": "symbol",
-                    "resolved_to": gene["gene_id"],
+                    "resolved_to": gene_data["gene_id"],
                 }
-            gene_ref = resolved_from["resolved_to"] if resolved_from else gene_id
+            gene_ref = resolved_from["resolved_to"] if resolved_from else raw_gene
             result = shape_gene_variants(
                 raw,
                 limit=limit,
@@ -253,7 +262,7 @@ def register_gene_tools(mcp: FastMCP, *, service_factory: Callable[[], Frequency
             if resolved_from:
                 result["resolved_from"] = resolved_from
             # Name the gene the rows belong to, whichever form the caller sent.
-            named = {k: gene[k] for k in ("gene_id", "symbol") if gene.get(k)}
+            named = {k: gene_data[k] for k in ("gene_id", "symbol") if gene_data.get(k)}
             if named:
                 result["gene"] = named
             return result
@@ -268,3 +277,16 @@ def register_gene_tools(mcp: FastMCP, *, service_factory: Callable[[], Frequency
                 dataset=dataset,
             ),
         )
+
+    variants_tool = Tool.from_function(
+        get_gene_variants,
+        name="get_gene_variants",
+        title="Get Gene Variants",
+        annotations=READ_ONLY_OPEN_WORLD,
+        tags={"gene"},
+        output_schema=None,
+    )
+    # Advertise canonical `gene` as required (for LLM callers and the behaviour gate)
+    # while accepting the legacy `gene_id` alias at runtime for one release.
+    variants_tool.parameters["required"] = ["gene"]
+    mcp.add_tool(variants_tool)

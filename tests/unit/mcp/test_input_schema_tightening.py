@@ -72,13 +72,13 @@ def _string_pattern(schema: dict[str, Any]) -> str | None:
 async def test_collapsed_gene_tools_expose_single_required_identifier() -> None:
     """The gene/coverage/SV-search tools collapse their one-of identifiers to a
     single REQUIRED param (gene / target) so a valid call is constructible from
-    the schema alone (Behaviour-gate control call). get_gene_variants keeps its
-    pattern-constrained gene_id (it takes exactly one form)."""
+    the schema alone (Behaviour-gate control call)."""
     mcp = create_gnomad_mcp(service_factory=_noop_service_factory)
     tools = {tool.name: tool for tool in await mcp.list_tools()}
 
     single_required = {
         "get_gene_details": "gene",
+        "get_gene_variants": "gene",
         "get_gene_summary": "gene",
         "compute_gene_carrier_frequency": "gene",
         "get_coverage": "target",
@@ -91,7 +91,7 @@ async def test_collapsed_gene_tools_expose_single_required_identifier() -> None:
 
     # get_gene_variants takes an ENSG id or a symbol (#343): shape is checked in the tool.
     gv = tools["get_gene_variants"].parameters["properties"]
-    assert _string_pattern(gv["gene_id"]) is None
+    assert _string_pattern(gv["gene"]) is None
 
 
 @pytest.mark.asyncio
